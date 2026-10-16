@@ -1,5 +1,7 @@
 # يُسر — Yusr
 
+**Live site: https://yusr-sa.vercel.app**
+
 Describe a business in everyday Arabic → the AI (DeepSeek) asks up to 4 questions → picks the primary and additional
 activities from Balady's official catalog (2,760 activities). Codes that are not in the catalog are rejected on the server.
 
@@ -25,28 +27,53 @@ What a user can get back:
 
 ## Run locally
 
+Needs [Node.js](https://nodejs.org) (LTS) and [Git](https://git-scm.com).
+
 ```bash
+git clone https://github.com/Anas-Aboud/Yusr.git
+cd Yusr
 npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Put your key in `.env.local` (see `.env.example`):
+Open http://localhost:3000. To use the AI locally, create a file named `.env.local` in the project folder (copy
+`.env.example`) and add the team's DeepSeek key — ask Anas for it privately:
 
 ```
 DEEPSEEK_API_KEY=sk-...
-DEEPSEEK_MODEL=deepseek-flash      # or deepseek-v4-pro
-DEEPSEEK_REASONING=low             # low (default) | none (faster, less careful) | high
+DEEPSEEK_MODEL=deepseek-flash      # optional — or deepseek-v4-pro
+DEEPSEEK_REASONING=low             # optional — low (default) | none (faster, less careful) | high
 ```
 
-Without a key (or if DeepSeek is down) the site still works, but it shows catalog search results "for guidance only"
-instead of selecting activities.
+`.env.local` is git-ignored, so the key is never uploaded. **Never paste the key into any other file, a commit, or the
+group chat.** Without a key the site still runs, but it shows catalog search results "for guidance only" instead of
+selecting activities — fine for design and text changes.
 
-## Deploy for free (Vercel)
+## Working as a team
 
-1. Push this folder to a GitHub repository (`.env.local` is git-ignored — the key is never uploaded), or run `npx vercel`.
-2. On vercel.com → **Add New → Project** → import the repository.
-3. In **Settings → Environment Variables** add `DEEPSEEK_API_KEY` (and optionally `DEEPSEEK_MODEL`).
-4. Deploy. On Vercel, logs of analyses/feedback go to the function logs (Vercel's disk is read-only).
+1. **Before you start:** `git pull` to get everyone's latest changes.
+2. Make your change and check it at http://localhost:3000.
+3. **When you're done:**
+   ```bash
+   git add -A
+   git commit -m "short description of what you changed"
+   git push
+   ```
+4. If `git push` is rejected because someone pushed first, run `git pull`, then `git push` again.
+
+Small text or data edits (for example a verified record in `lib/data/cases.ts`) can also be made directly on GitHub:
+open the file → pencil icon → **Commit changes**.
+
+## Live site & deployment
+
+The site is hosted on Vercel and deploys **automatically**: every push to `main` updates
+https://yusr-sa.vercel.app within about a minute. Nobody needs to deploy manually.
+
+- The DeepSeek key is stored in Vercel's project settings (Environment Variables, marked sensitive). Only the project
+  owner (Anas) can change it.
+- On Vercel, analysis and feedback logs go to the function logs (Vercel's disk is read-only).
+- On the free plan, Vercel may not build preview links for pushes made by teammates. If that happens, open a pull
+  request on GitHub and Anas merges it — the live site then updates as usual.
 
 ## How it works
 
