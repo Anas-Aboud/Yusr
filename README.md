@@ -6,7 +6,7 @@ A Saudi business owner may know exactly what they sell without knowing the wordi
 
 Yusr is an Arabic-language prototype that helps owners look up relevant activity codes, prepare a licensing checklist and explore municipal costs and licence statistics.
 
-I participated in the **تنمية ثون** hackathon with Yusr. I used AI tools during development. The app also uses DeepSeek at runtime when configured.
+I participated in the **Tanmiyah Thon** hackathon with Yusr. I used AI tools during development. The app also uses DeepSeek at runtime when configured.
 
 ## Try a business description
 
