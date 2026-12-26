@@ -4,7 +4,9 @@
 
 A Saudi business owner may know exactly what they sell without knowing the wording Balady uses for the activity. A café selling ready-packed beans, for example, may need a different set of activities from a café roasting beans on site.
 
-Yusr is an Arabic-language prototype that helps owners look up relevant activity codes, prepare a licensing checklist and explore municipal costs and licence statistics. **I’m [Anas Al Munyah](https://github.com/Anas-Aboud), the sole developer.** I used AI tools to assist development. The app also uses DeepSeek at runtime when configured.
+Yusr is an Arabic-language prototype that helps owners look up relevant activity codes, prepare a licensing checklist and explore municipal costs and licence statistics.
+
+I participated in the **تنمية ثون** hackathon with Yusr. I used AI tools during development. The app also uses DeepSeek at runtime when configured.
 
 ## Try a business description
 

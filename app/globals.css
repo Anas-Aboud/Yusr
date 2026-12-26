@@ -41,8 +41,6 @@ body {
 .hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 280px; align-items: center; gap: clamp(38px, 7vw, 92px); width: min(1120px, 100% - 36px); margin: 0 auto; padding: clamp(56px, 8vw, 100px) 0 48px; }
 .hero::before { content: ''; pointer-events: none; position: absolute; inset: 18px auto auto -26vw; width: 54vw; height: 54vw; border: 1px solid #4e97dd29; border-radius: 50%; }
 .hero-copy { position: relative; z-index: 1; }
-.eyebrow { display: flex; align-items: center; gap: 9px; margin: 0 0 17px; color: #ffad70; font-size: .9rem; font-weight: 800; }
-.eyebrow span { width: 20px; height: 3px; border-radius: 8px; background: var(--amber); }
 h1 { max-width: 800px; margin: 0; font-size: clamp(2.35rem, 5.5vw, 4.85rem); font-weight: 900; line-height: 1.13; letter-spacing: -.035em; text-wrap: balance; }
 .lead { max-width: 700px; margin: 24px 0 0; color: var(--ink-soft); font-size: clamp(1rem, 1.5vw, 1.13rem); line-height: 1.95; }
 .scope-card { position: relative; overflow: hidden; padding: 24px; color: #fff; background: linear-gradient(150deg, #12467b 0%, #071b34 82%); border: 1px solid #5fa8ec47; border-radius: 22px 22px 6px; transform: rotate(-1deg); box-shadow: 0 24px 60px #00061259; }

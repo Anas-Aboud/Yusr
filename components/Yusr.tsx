@@ -269,7 +269,6 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
 
       <section className="hero" id="main" aria-labelledby="page-title">
         <div className="hero-copy">
-          <p className="eyebrow"><span /> نموذج هاكاثون · تنمية ثون 2026</p>
           <h1 id="page-title">صف مشروعك..<br />والنظام يختار نشاطك.</h1>
           <p className="lead">
             اكتب فكرتك بلغتك المعتادة. يحللها الذكاء الاصطناعي، ويسألك فقط عن المعلومات المؤثرة، ثم يختار النشاط
