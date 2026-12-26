@@ -12,6 +12,8 @@ Yusr is an Arabic-language prototype that helps owners look up relevant activity
 
 This describes a café in Jeddah that resells packaged coffee from a local supplier. Use fictional examples and leave out personal or confidential information.
 
+![Yusr’s Arabic interface with the café example ready for analysis](docs/arabic-demo.png)
+
 1. **Clarify the activity.** The model can ask up to four questions, one at a time. If the answer is uncertain, the app can offer alternatives for the user to confirm.
 2. **Check the suggestions.** The server checks proposed codes against a saved Balady catalog, removes duplicates and supplies names from the catalog. A valid code can still be the wrong match. Users can flag a result and explain what needs correcting.
 3. **Prepare a plan.** Review steps, documents and service links. Selected cases have specific paths, including a Productive Families route for home production. Other plans use general rules. Check off steps, copy the plan or print it to PDF.
