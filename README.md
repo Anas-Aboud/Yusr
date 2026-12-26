@@ -1,113 +1,73 @@
-# يُسر — Yusr
+# يُسر · Yusr
 
-**Live site: https://yusr-sa.vercel.app**
+[Open the Arabic demo](https://yusr-sa.vercel.app/) · [Browse the matching logic](lib/analyze.ts) · [Run the offline tests](tests/yusr.test.mjs)
 
-Describe a business in everyday Arabic → the AI (DeepSeek) asks up to 4 questions → picks the primary and additional
-activities from Balady's official catalog (2,760 activities). Codes that are not in the catalog are rejected on the server.
+A Saudi business owner may know exactly what they sell without knowing the wording Balady uses for the activity. A café selling ready-packed beans, for example, may need a different set of activities from a café roasting beans on site.
 
-What a user can get back:
+Yusr is an Arabic-language prototype that helps owners look up relevant activity codes, prepare a licensing checklist and explore municipal costs and licence statistics. **I’m [Anas Al Munyah](https://github.com/Anas-Aboud), the sole developer.** I used AI tools to assist development. The app also uses DeepSeek at runtime when configured.
 
-- **Matched activities**: official names and codes, why each fits, how many real licences use it, a "نشاط صحي" badge where
-  licences classify it that way, related permits, and a documented licensing path for known cases.
-- **A choice** when they answer "غير متأكد" and the answer changes the code (e.g. men/women/children salon) — the site
-  never guesses; the user picks one or more.
-- **The Productive Families route** (Social Development Bank) for production inside the home, instead of a factory code.
-- **A correction loop**: "لا، أعد التحليل" asks what is wrong and re-analyses with that note.
-- **خطة الترخيص (licensing plan)**: ordered steps with links to the official services, a document checklist per step, and
-  progress saved on the device (the last result is restored when the user comes back). Copy or print/PDF.
-- **A municipal fee ESTIMATE** inside the plan: city + shop area (+ workers for health activities) → licence fee, waste
-  collection, inspection and health certificates, computed from the Municipal Services Fees Regulation (decision 23542 and
-  its amendments). Always labelled "تقدير فقط"; Balady's platform computes the final amount. Premises over 5,000 m², hotels
-  and ATMs are referred to Balady's official fee calculator. Fees of other agencies (commercial registration, chamber,
-  SFDA…) are not estimated.
-- **نبض السوق (market pulse)** inside the plan: for the chosen city's municipality, how many licences Balady issued for each
-  activity (Q2 and Q4 2025), its rank among all activities, its growth compared with the whole market, its share compared
-  with the national rate, and a monthly chart. Cities without separate data fall back to national figures. These are issued
-  licences (may include renewals) — an indicator, not a feasibility study.
+## Try a business description
 
-## Run locally
+> أبغى أفتح مقهى في جدة وأبيع أكياس بن جاهزة من مورد محلي.
 
-Needs [Node.js](https://nodejs.org) (LTS) and [Git](https://git-scm.com).
+This describes a café in Jeddah that resells packaged coffee from a local supplier. Use fictional examples and leave out personal or confidential information.
 
-```bash
-git clone https://github.com/Anas-Aboud/Yusr.git
-cd Yusr
-npm install
-npm run dev
-```
-
-Open http://localhost:3000. To use the AI locally, create a file named `.env.local` in the project folder (copy
-`.env.example`) and add the team's DeepSeek key — ask Anas for it privately:
-
-```
-DEEPSEEK_API_KEY=sk-...
-DEEPSEEK_MODEL=deepseek-flash      # optional — or deepseek-v4-pro
-DEEPSEEK_REASONING=low             # optional — low (default) | none (faster, less careful) | high
-```
-
-`.env.local` is git-ignored, so the key is never uploaded. **Never paste the key into any other file, a commit, or the
-group chat.** Without a key the site still runs, but it shows catalog search results "for guidance only" instead of
-selecting activities — fine for design and text changes.
-
-## Working as a team
-
-1. **Before you start:** `git pull` to get everyone's latest changes.
-2. Make your change and check it at http://localhost:3000.
-3. **When you're done:**
-   ```bash
-   git add -A
-   git commit -m "short description of what you changed"
-   git push
-   ```
-4. If `git push` is rejected because someone pushed first, run `git pull`, then `git push` again.
-
-Small text or data edits (for example a verified record in `lib/data/cases.ts`) can also be made directly on GitHub:
-open the file → pencil icon → **Commit changes**.
-
-## Live site & deployment
-
-The site is hosted on Vercel and deploys **automatically**: every push to `main` updates
-https://yusr-sa.vercel.app within about a minute. Nobody needs to deploy manually.
-
-- The DeepSeek key is stored in Vercel's project settings (Environment Variables, marked sensitive). Only the project
-  owner (Anas) can change it.
-- On Vercel, analysis and feedback logs go to the function logs (Vercel's disk is read-only).
-- On the free plan, Vercel may not build preview links for pushes made by teammates. If that happens, open a pull
-  request on GitHub and Anas merges it — the live site then updates as usual.
+1. **Clarify the activity.** The model can ask up to four questions, one at a time. If the answer is uncertain, the app can offer alternatives for the user to confirm.
+2. **Check the suggestions.** The server checks proposed codes against a saved Balady catalog, removes duplicates and supplies names from the catalog. A valid code can still be the wrong match. Users can flag a result and explain what needs correcting.
+3. **Prepare a plan.** Review steps, documents and service links. Selected cases have specific paths, including a Productive Families route for home production. Other plans use general rules. Check off steps, copy the plan or print it to PDF.
+4. **Explore costs and local activity.** Select a city and enter the premises area and, where applicable, worker count. Compare licence issuance across two quarters by municipality or nationally.
 
 ## How it works
 
-| Part | File |
+The app uses Next.js App Router, React, TypeScript and CSS. It reads bundled data snapshots without a database.
+
+| Component | Responsibility |
 | --- | --- |
-| Page UI | `components/Yusr.tsx`, `app/globals.css` |
-| Analysis (prompt, validation, fallback) | `lib/analyze.ts` |
-| DeepSeek client (server only) | `lib/deepseek.ts` |
-| Official catalog | `lib/data/catalog.json` — refresh with `npm run update-catalog` |
-| Real-world licence usage | `lib/data/license-usage.json` — counts and detailed names from 110,325 licences Balady issued (2025–2026 open data) |
-| Verified records (35) + documented paths | `lib/data/cases.ts` |
-| Licensing plan steps | `lib/plan.ts`, `components/PlanZone.tsx` |
-| Fee estimate (regulation rates, city classes) | `lib/fees.ts` |
-| Activity → fee category (from issued licences, 505 activities) | `lib/data/fee-categories.json` |
-| Market pulse (server) + API | `lib/market.ts`, `app/api/market/route.ts`, `components/MarketPulse.tsx` |
-| Licences per activity × region × month (103,863 licences, Q2+Q4 2025) | `lib/data/market.json` — rebuild with `npm run build-market -- "folder"` |
-| Personal-data scrubbing, logging, rate limit | `lib/server-utils.ts` |
+| [Arabic interface](components/Yusr.tsx) | Collects descriptions, answers, corrections and choices. Saves the last completed result in browser storage. |
+| [Analysis API](app/api/analyze/route.ts) → [analysis](lib/analyze.ts) | Validates descriptions, prepares the catalog and reference cases for [DeepSeek](lib/deepseek.ts), then checks returned codes. Without a key or on provider failure, [local search](lib/catalog.ts) offers candidates for manual review. |
+| [Licensing plan](lib/plan.ts) and [fee rules](lib/fees.ts) | Build checklists and calculate estimates in TypeScript. The language model does not calculate fees. |
+| [Market API](app/api/market/route.ts) and [market calculations](lib/market.ts) | Aggregate monthly counts into totals, rank, share and growth. Unknown regions fall back to national data. |
+| [Feedback API](app/api/feedback/route.ts) | Records a verdict and interaction ID for comparison with analysis metadata. |
 
-Where the verified records come from:
+## Data and limits
 
-- **Cases 1–10** (26 records): the original team's research, verified 2026-09-15.
-- **Case 11**: the Productive Families Regulation (Council of Ministers decision 92) — home-based production.
-- **Cases 12–16**: settled from the detailed names on issued licences (cloud kitchens, bakeries, dates shops, wedding halls, furnished apartments).
-- **Case 17**: owner decision for delivery companies (532011 by default, 532013 when orders come through an app) — not a Balady ruling; the result always asks the user to confirm with Balady.
+- **Activities.** The [Balady activity search](https://apps.balady.gov.sa/LicenseStandard/) snapshot contains 2,760 distinct codes, fetched 24 September 2026. The [17 reference cases](lib/data/cases.ts) contain 35 records. They are project guidance. Some include judgment calls, such as how to distinguish delivery services in case 17.
+- **Licence usage.** [The usage index](lib/data/license-usage.json) summarizes 110,325 issued licences from 2025–2026 extracts, including a partial 2026 sample. It provides counts, alternative names and activity classifications where available.
+- **Market comparisons.** [The market snapshot](lib/data/market.json) covers 103,863 licences across 17 municipalities in Q2 and Q4 2025. These are two nonconsecutive quarters. The datasets overlap and should never be added together. Issuances may include renewals. They cannot establish demand, profitability or the number of active businesses.
+- **Fees.** Rates come from the municipal fee schedule linked in [the fee module](lib/fees.ts). The [category mapping](lib/data/fee-categories.json) covers 505 codes. Other categories are inferred. Estimates use the primary activity and include a possible inspection visit. Other agencies’ fees are excluded. For special categories or area-based calculations above 5,000 m², use [Balady’s calculator](https://apps.balady.gov.sa/Eservices/FeesCalculator).
 
-To add a verified case: add a record group to `CASES` in `lib/data/cases.ts` (and optionally a path in `CASE_PATHS`).
-The AI receives these cases as reference rules on every request.
+Yusr cannot issue a licence or establish eligibility. Confirm the activity, current requirements and final price with the responsible authority.
 
-To refresh the licence usage with new open-data files from Balady (CSV or XLSX), put them in one folder and run:
+## Run locally
 
-```bash
-npm run build-license-usage -- "C:/path/to/folder"
+Use Node.js 24 LTS and npm. The production build downloads the Tajawal font from Google Fonts.
+
+```sh
+git clone https://github.com/Anas-Aboud/Yusr.git
+cd Yusr
+npm ci
+npm test
+npm run dev
 ```
 
-Note this replaces the current index with what is in that folder, so include all files you want counted.
+Open [localhost:3000](http://localhost:3000). **No API key is needed** for local catalog search or the automated tests. Search alone does not select an activity or generate a full plan. Tests use local data and mocked model responses. For a production check, stop the dev server and run `npm run build`, then `npm start`.
 
-Locally, interactions and feedback are appended to `.data/*.jsonl` for later review.
+To enable AI analysis, copy [.env.example](.env.example) to `.env.local`, set your own `DEEPSEEK_API_KEY` and restart. Check model availability and pricing before enabling it. `DEEPSEEK_MODEL` and `DEEPSEEK_REASONING` are optional. Keep secrets server-side and out of Git. On Vercel, use project environment variables.
+
+## Privacy and operating limits
+
+Configured AI requests send the description, answers, relevant history and corrections to DeepSeek. Pattern matching masks some identifiers and cannot remove all sensitive information. The browser stores the last completed description, answers, result and checklist progress. Clear site data on a shared device.
+
+The server logs interaction metadata and feedback to `.data/` locally or function logs on Vercel. The in-memory request limiter is per server instance. A public deployment needs shared quotas and provider spending limits to reliably control costs.
+
+## Refresh the snapshots
+
+The raw Balady licence extracts are separate from this repository. Review the expected Arabic column names in [the usage script](scripts/build-license-usage.mjs) and [the market script](scripts/build-market.mjs). Use only trusted files, preferably CSV. The optional XLSX input path uses a SheetJS version with known security advisories.
+
+```sh
+npm run update-catalog
+npm run build-license-usage -- "/path/to/usage-extracts"
+npm run build-market -- "/path/to/quarterly-extracts"
+```
+
+Each command replaces its corresponding snapshot. Use complete, non-overlapping inputs for each index. Check dates, duplicate rows, unmatched names and totals before committing. Fee categories and reference cases are maintained separately.

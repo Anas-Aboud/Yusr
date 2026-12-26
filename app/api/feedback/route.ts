@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { clientIp, rateLimited, record, scrubPII } from '@/lib/server-utils';
+import { clientIp, rateLimited, record } from '@/lib/server-utils';
 
 export const runtime = 'nodejs';
 
@@ -13,18 +13,14 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: 'طلب غير صالح.' }, { status: 400 });
   }
-  if (body.verdict !== 'correct' && body.verdict !== 'incorrect') {
+  if (body?.verdict !== 'correct' && body?.verdict !== 'incorrect') {
     return NextResponse.json({ error: 'تقييم غير صالح.' }, { status: 400 });
   }
 
-  const result = (body.result ?? {}) as { activities?: { activity_code?: string }[] };
+  const id = body.interaction_id;
   await record('feedback', {
-    interaction_id: String(body.interaction_id ?? '').slice(0, 40),
-    session_id: String(body.session_id ?? '').slice(0, 64),
+    interaction_id: typeof id === 'string' && /^i_[a-f0-9]{12}$/.test(id) ? id : null,
     verdict: body.verdict,
-    description: scrubPII(String(body.description ?? '').slice(0, 1200)),
-    answers: body.answers && typeof body.answers === 'object' ? body.answers : {},
-    activities: Array.isArray(result.activities) ? result.activities.map((a) => a.activity_code).slice(0, 6) : [],
   });
 
   return NextResponse.json({ ok: true });

@@ -4,8 +4,7 @@ import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 
 // ── Personal data scrubbing ──────────────────────────────────────────────────
-// Users are told not to enter personal data; this is a safety net before anything
-// is sent to DeepSeek or stored.
+// Best-effort masking only. This cannot detect names or all number formats.
 
 const PII_PATTERNS: RegExp[] = [
   /[\w.+-]+@[\w-]+\.[\w.]+/g, // email
@@ -45,19 +44,20 @@ export function newId(prefix = ''): string {
 }
 
 // ── Rate limiting (per server instance) ──────────────────────────────────────
-// Protects the DeepSeek key from being drained by a single visitor.
+// Best-effort only. This is not a distributed quota or spending cap.
 
 const hits = new Map<string, number[]>();
 
 export function rateLimited(key: string, max: number, windowMs: number): boolean {
   const now = Date.now();
   const recent = (hits.get(key) ?? []).filter((t) => now - t < windowMs);
+  if (recent.length >= max) return true;
   recent.push(now);
   hits.set(key, recent);
   if (hits.size > 5000) {
     for (const [k, v] of hits) if (v.every((t) => now - t >= windowMs)) hits.delete(k);
   }
-  return recent.length > max;
+  return false;
 }
 
 export function clientIp(req: Request): string {

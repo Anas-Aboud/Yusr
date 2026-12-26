@@ -16,6 +16,7 @@ for (const a of data) {
   if (code && name && !byCode.has(code)) byCode.set(code, name);
 }
 
+if (byCode.size < 1000) throw new Error('Too few distinct activities. Existing catalog unchanged.');
 const out = {
   source_url: SOURCE,
   source_page_url: 'https://apps.balady.gov.sa/LicenseStandard/',

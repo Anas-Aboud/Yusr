@@ -41,8 +41,7 @@ export async function deepseekJSON<T>(messages: ChatMessage[], { timeoutMs = 60_
       signal: controller.signal,
     });
     if (!res.ok) {
-      const body = await res.text().catch(() => '');
-      throw new DeepSeekError(`DeepSeek ${res.status}: ${body.slice(0, 300)}`);
+      throw new DeepSeekError(`DeepSeek HTTP ${res.status}`);
     }
     const data = await res.json();
     const content: string | undefined = data?.choices?.[0]?.message?.content;

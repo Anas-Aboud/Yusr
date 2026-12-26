@@ -48,7 +48,6 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
   const [correctionOpen, setCorrectionOpen] = useState(false);
   const [correction, setCorrection] = useState('');
   const [sameAgain, setSameAgain] = useState(false);
-  const sessionRef = useRef('');
   const restored = useRef(false);
 
   // Remember the last finished result on this device, so the plan is there when the user comes back.
@@ -74,8 +73,6 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
     } catch {}
   }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const sessionId = () => (sessionRef.current ||= crypto.randomUUID());
-
   const run = async (
     nextAnswers: Answers,
     nextAsked: Question[],
@@ -93,7 +90,6 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          session_id: sessionId(),
           description,
           answers: nextAnswers,
           asked_questions: nextAsked,
@@ -130,7 +126,6 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
     setCorrectionOpen(false);
     setCorrection('');
     setSameAgain(false);
-    sessionRef.current = '';
     try {
       window.localStorage.removeItem(LAST_KEY);
     } catch {}
@@ -196,7 +191,6 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          session_id: sessionId(),
           description,
           answers,
           asked_questions: asked,
@@ -228,7 +222,7 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
       const res = await fetch('/api/feedback', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ session_id: sessionId(), interaction_id: result.interaction_id, verdict, description, answers, result }),
+        body: JSON.stringify({ interaction_id: result.interaction_id, verdict }),
       });
       if (!res.ok) throw new Error();
       setFeedback(verdict);
@@ -257,6 +251,7 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
   };
 
   const sourceLabel =
+    result?.source === 'confirmation' ? 'تأكيد الاختيارات' :
     result?.source === 'ai' ? 'تحليل بواسطة DeepSeek' : 'بحث محلي احتياطي';
   const questionNumber = result?.question_number ?? 0;
   const questionTotal = Math.max(questionNumber, result?.question_total ?? questionNumber);
@@ -320,8 +315,8 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
           <div className="privacy-note">
             <span aria-hidden="true">◉</span>
             <span>
-              يُحفظ وصف المشروع وإجاباتك لتحسين الدقة بعد المراجعة. لا تكتب اسماً أو جوالاً أو أي بيانات شخصية — وإن
-              كتبتها نحذفها تلقائياً قبل التحليل.
+              لا تكتب بيانات شخصية أو سرية. عند تفعيل التحليل تُرسل تفاصيل مشروعك وإجاباتك إلى DeepSeek.
+              تُحفظ آخر خطة مع الوصف والإجابات في هذا المتصفح. إخفاء البيانات الحساسة تلقائياً لا يشمل كل الحالات.
             </span>
           </div>
           <div className="form-footer">

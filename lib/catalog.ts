@@ -104,7 +104,9 @@ export function searchCatalog(query: string, limit = 8): Candidate[] {
   const q = new Set<string>();
   for (const t of tokens(query)) {
     q.add(stem(t));
-    for (const syn of SYNONYMS[t] ?? []) q.add(stem(normalizeArabic(syn)));
+    if (Object.hasOwn(SYNONYMS, t)) {
+      for (const syn of SYNONYMS[t]) q.add(stem(normalizeArabic(syn)));
+    }
   }
   const queryStems = [...q].filter((s) => s.length >= 3);
   if (queryStems.length === 0) return [];

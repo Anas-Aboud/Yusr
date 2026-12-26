@@ -91,6 +91,7 @@ for (const f of readdirSync(folder).filter((f) => /\.(csv|xlsx)$/i.test(f))) {
 }
 
 const months = [...monthSet].sort();
+if (!used || months.length < 2) throw new Error('Insufficient market data. Existing snapshot unchanged.');
 const regions = [...regionSet].sort((a, b) => a.localeCompare(b, 'ar'));
 const codes = {};
 for (const [key, n] of counts) {

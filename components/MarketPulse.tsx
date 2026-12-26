@@ -79,23 +79,24 @@ function MonthBars({ s, firstLabel, lastLabel }: { s: MarketStats; firstLabel: s
 }
 
 export default function MarketPulse({ activities, region, cityName }: { activities: Activity[]; region?: string; cityName: string }) {
-  const [data, setData] = useState<MarketResult | null>(null);
+  const [loaded, setLoaded] = useState<{ query: string; data: MarketResult } | null>(null);
   const [error, setError] = useState(false);
   const codes = activities.map((a) => a.activity_code).join(',');
+  const query = new URLSearchParams({ codes, ...(region ? { region } : {}) }).toString();
+  const data = loaded?.query === query ? loaded.data : null;
 
   useEffect(() => {
     if (!codes) return;
     let cancelled = false;
     setError(false);
-    const qs = new URLSearchParams({ codes, ...(region ? { region } : {}) });
-    fetch(`/api/market?${qs}`)
+    fetch(`/api/market?${query}`)
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d: MarketResult) => !cancelled && setData(d))
+      .then((d: MarketResult) => !cancelled && setLoaded({ query, data: d }))
       .catch(() => !cancelled && setError(true));
     return () => {
       cancelled = true;
     };
-  }, [codes, region]);
+  }, [codes, query]);
 
   if (!codes) return null;
   if (error) return <div className="pulse-card"><p className="estimate-note">تعذر تحميل بيانات السوق الآن.</p></div>;

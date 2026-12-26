@@ -72,6 +72,7 @@ for (const f of readdirSync(folder).filter((f) => /\.(csv|xlsx)$/i.test(f))) {
   console.log(`${f}: ${rows.length} rows`);
 }
 
+if (!total) throw new Error('No matching licences. Existing snapshot unchanged.');
 const out = {};
 for (const [code, c] of Object.entries(codes)) {
   const aliases = Object.entries(c.aliases).filter(([, v]) => v >= 2).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => k);

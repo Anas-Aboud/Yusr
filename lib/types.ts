@@ -48,7 +48,7 @@ export interface Permit {
 }
 
 export type AnalyzeStatus = 'matched' | 'needs_clarification' | 'needs_choice' | 'alternative_route' | 'needs_verification';
-export type AnalyzeSource = 'ai' | 'local_fallback';
+export type AnalyzeSource = 'ai' | 'local_fallback' | 'confirmation';
 
 export interface AnalyzeResult {
   status: AnalyzeStatus;
@@ -75,7 +75,6 @@ export interface AnalyzeResult {
 }
 
 export interface AnalyzeRequest {
-  session_id: string;
   description: string;
   answers: Answers;
   asked_questions: Question[];

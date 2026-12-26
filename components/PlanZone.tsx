@@ -16,6 +16,7 @@ import MarketPulse from './MarketPulse';
 import SourceLink from './SourceLink';
 
 const STORAGE_KEY = 'yusr_plan_v1';
+const latinDigits = (value: string) => value.replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 15));
 
 interface Saved {
   key: string;
@@ -181,7 +182,10 @@ export default function PlanZone({ result }: { result: AnalyzeResult | null }) {
                   id="plan-area"
                   inputMode="decimal"
                   value={area}
-                  onChange={(e) => setArea(e.target.value.replace(/[^\d.]/g, '').slice(0, 7))}
+                  onChange={(e) => {
+                    const value = latinDigits(e.target.value).replace('٫', '.');
+                    if (/^\d*\.?\d*$/.test(value) && value.length <= 7) setArea(value);
+                  }}
                   placeholder="مثال: 60"
                 />
               </label>
@@ -193,7 +197,10 @@ export default function PlanZone({ result }: { result: AnalyzeResult | null }) {
                   id="plan-workers"
                   inputMode="numeric"
                   value={workers}
-                  onChange={(e) => setWorkers(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                  onChange={(e) => {
+                    const value = latinDigits(e.target.value);
+                    if (/^\d{0,3}$/.test(value) && Number(value) <= 200) setWorkers(value);
+                  }}
                 />
               </label>
             )}
