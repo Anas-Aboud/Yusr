@@ -28,6 +28,8 @@ export async function deepseekJSON<T>(messages: ChatMessage[], { timeoutMs = 60_
   try {
     const res = await fetch(BASE_URL, {
       method: 'POST',
+      cache: 'no-store',
+      redirect: 'error',
       headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model: DEEPSEEK_MODEL,

@@ -1,3 +1,4 @@
+import { readJson } from '@/lib/request';
 import { NextResponse } from 'next/server';
 import { clientIp, rateLimited, record } from '@/lib/server-utils';
 import { countUsage } from '@/lib/usage';
@@ -8,12 +9,9 @@ export async function POST(req: Request) {
   if (rateLimited(`feedback:${clientIp(req)}`, 30, 10 * 60_000)) {
     return NextResponse.json({ error: 'طلبات كثيرة.' }, { status: 429 });
   }
-  let body: Record<string, unknown>;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: 'طلب غير صالح.' }, { status: 400 });
-  }
+  const input = await readJson<Record<string, unknown>>(req, 1024);
+  if ('response' in input) return input.response;
+  const body = input.data;
   if (body?.verdict !== 'correct' && body?.verdict !== 'incorrect') {
     return NextResponse.json({ error: 'تقييم غير صالح.' }, { status: 400 });
   }

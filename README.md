@@ -27,7 +27,7 @@ The app uses Next.js App Router, React, TypeScript and CSS. It reads bundled dat
 
 | Component | Responsibility |
 | --- | --- |
-| [Arabic interface](components/Yusr.tsx) | Collects descriptions, answers, corrections and choices. Saves the last completed result in browser storage. |
+| [Arabic interface](components/Yusr.tsx) | Collects descriptions, answers, corrections and choices. Saves a completed plan in browser storage only on request. |
 | [Analysis API](app/api/analyze/route.ts) → [analysis](lib/analyze.ts) | Validates descriptions, prepares the catalog and reference cases for [DeepSeek](lib/deepseek.ts), then checks returned codes. Without a key or on provider failure, [local search](lib/catalog.ts) offers candidates for manual review. |
 | [Licensing plan](lib/plan.ts) and [fee rules](lib/fees.ts) | Build checklists and calculate estimates in TypeScript. The language model does not calculate fees. |
 | [Market API](app/api/market/route.ts) and [market calculations](lib/market.ts) | Aggregate monthly counts into totals, rank, share and growth. Unknown regions fall back to national data. |
@@ -60,7 +60,7 @@ To enable AI analysis, copy [.env.example](.env.example) to `.env.local`, set yo
 
 ## Privacy and operating limits
 
-Read the [Arabic privacy notice and terms](https://yusr-sa.vercel.app/privacy). The catalog search button sends the description to Yusr's server and skips DeepSeek. AI requests can send the description, answers, relevant history and corrections to DeepSeek. Pattern matching masks some identifiers and cannot remove all sensitive information. The browser stores the last completed description, answers, result and checklist progress. Use the clear button in the footer to remove both saved records on a shared device.
+Read the [Arabic privacy notice and terms](https://yusr-sa.vercel.app/privacy). The catalog search button sends the description to Yusr's server and skips DeepSeek. AI requests can send the description, answers, relevant history and corrections to DeepSeek. Pattern matching masks some identifiers and cannot remove all sensitive information. Plans stay in memory unless you choose to save one. Anyone using the same browser profile can reopen a saved plan, including its description, answers, result, fee inputs and progress. Avoid saving on shared devices. The clear button in the footer removes both browser records, including plans saved by older versions.
 
 The server logs action names, result categories, sources and feedback verdicts to `.data/` locally or function logs on Vercel. The analysis route accepts up to 30 requests per IP per 10 minutes per server instance.
 

@@ -298,7 +298,8 @@ export async function analyze(req: AnalyzeRequest, ip = 'local'): Promise<Analyz
 
   if (req.confirm) {
     const confirmed = confirmChoices(req, interactionId);
-    if (confirmed) return confirmed;
+    // A manual confirmation must never escalate to a paid model request.
+    return confirmed ?? fallbackResult(description, {}, [], 'catalog', interactionId);
   }
 
   const asked = sanitizeQuestions(req.asked_questions);

@@ -38,7 +38,15 @@ function load(): Saved | null {
   }
 }
 
-export default function PlanZone({ result }: { result: AnalyzeResult | null }) {
+interface PlanProps {
+  result: AnalyzeResult | null;
+  persist: boolean;
+  restoreProgress: boolean;
+  onSave: () => void;
+  hasSaved: boolean;
+}
+
+export default function PlanZone({ result, persist, restoreProgress, onSave, hasSaved }: PlanProps) {
   const show = Boolean(result && (result.status === 'matched' || (result.status === 'alternative_route' && result.path)));
   const productiveFamily = result?.status === 'alternative_route';
   const activities = result?.activities ?? [];
@@ -59,26 +67,30 @@ export default function PlanZone({ result }: { result: AnalyzeResult | null }) {
   const [done, setDone] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
 
-  // Restore saved inputs and progress for this plan.
+  // Read stored details only when the visitor explicitly reopens a plan.
+  const [ready, setReady] = useState(false);
   useEffect(() => {
+    setReady(false);
     if (!show) return;
-    const saved = load();
-    if (saved?.key === planKey) {
-      setDone(saved.done);
-      setCityId(saved.city || 'jeddah');
-      setArea(saved.area || '');
-      setWorkers(saved.workers || '1');
-    } else {
-      setDone([]);
-    }
-  }, [show, planKey]);
+    const saved = restoreProgress ? load() : null;
+    const data = saved?.key === planKey ? saved : null;
+    setDone(Array.isArray(data?.done) ? data.done : []);
+    setCityId(typeof data?.city === 'string' ? data.city : 'jeddah');
+    setArea(typeof data?.area === 'string' ? data.area : '');
+    setWorkers(typeof data?.workers === 'string' ? data.workers : '1');
+    setReady(true);
+  }, [show, planKey, restoreProgress]);
 
+  const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => {
-    if (!show) return;
+    if (!show || !persist || !ready) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ key: planKey, done, city: cityId, area, workers } satisfies Saved));
-    } catch {}
-  }, [show, planKey, done, cityId, area, workers]);
+      setSaveFailed(false);
+    } catch {
+      setSaveFailed(true);
+    }
+  }, [show, persist, ready, planKey, done, cityId, area, workers]);
 
   const city = CITIES.find((c) => c.id === cityId) ?? CITIES[0];
   const areaNum = Number(area.replace(/[^\d.]/g, ''));
@@ -146,8 +158,20 @@ export default function PlanZone({ result }: { result: AnalyzeResult | null }) {
           <h2 id="plan-title">خطة الترخيص</h2>
           <p>
             خطوات مرتبة بروابط الخدمات الرسمية ومستنداتها{productiveFamily ? '' : '، مع تقدير للرسوم البلدية'}. علّم ما أنجزته
-            ويُحفظ تقدمك على هذا الجهاز. يُسر لا يقدّم أي طلب نيابة عنك.
+            من الخطوات. يُسر لا يقدّم أي طلب نيابة عنك.
           </p>
+          <div className="privacy-note no-print">
+            {persist ? (
+              <div role="status">{saveFailed ? 'تعذّر حفظ تقدّمك.' : 'الخطة محفوظة في هذا المتصفح. يمكنك مسحها من أسفل الصفحة.'}</div>
+            ) : (
+              <div>
+                <p>الحفظ يشمل الوصف والإجابات والتقدّم وتقديرات الرسوم. يستطيع أي شخص يستخدم هذا المتصفح فتحها. لا تحفظها على جهاز مشترك.</p>
+                <button type="button" className="policy-link" onClick={onSave}>
+                  {hasSaved ? 'استبدال الخطة المحفوظة بهذه الخطة' : 'حفظ الخطة في هذا المتصفح'}
+                </button>
+              </div>
+            )}
+          </div>
           {result.path?.scope_note && <p className="plan-scope">{result.path.scope_note}</p>}
         </div>
         <div className="heading-actions no-print">

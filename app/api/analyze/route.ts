@@ -1,3 +1,4 @@
+import { readJson } from '@/lib/request';
 import { NextResponse } from 'next/server';
 import { MAX_DESCRIPTION, analyze } from '@/lib/analyze';
 import { clientIp, rateLimited, record } from '@/lib/server-utils';
@@ -13,13 +14,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'طلبات كثيرة خلال وقت قصير. انتظر قليلاً ثم حاول مجدداً.' }, { status: 429 });
   }
 
-  let body: AnalyzeRequest;
-  try {
-    body = await req.json();
-  } catch {
+  const input = await readJson<AnalyzeRequest>(req, 64 * 1024);
+  if ('response' in input) return input.response;
+  const body = input.data;
+
+  if ('catalog_only' in body && typeof body.catalog_only !== 'boolean') {
     return NextResponse.json({ error: 'طلب غير صالح.' }, { status: 400 });
   }
-
   const description = typeof body?.description === 'string' ? body.description.trim() : '';
   if (description.length < 8) {
     return NextResponse.json({ error: 'اكتب وصفاً أوضح لمشروعك (8 أحرف على الأقل).' }, { status: 400 });

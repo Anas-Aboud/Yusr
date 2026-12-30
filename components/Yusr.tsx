@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { AnalyzeResult, Answers, Question } from '@/lib/types';
 import PlanZone, { STORAGE_KEY } from './PlanZone';
 import SourceLink from './SourceLink';
@@ -50,30 +50,45 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
   const [sameAgain, setSameAgain] = useState(false);
   const [clearMessage, setClearMessage] = useState('');
   const [planVersion, setPlanVersion] = useState(0);
-  const restored = useRef(false);
+  const [hasSaved, setHasSaved] = useState(false);
+  const [savedResult, setSavedResult] = useState<AnalyzeResult | null>(null);
+  const [restoreProgress, setRestoreProgress] = useState(false);
 
-  // Remember the last finished result on this device, so the plan is there when the user comes back.
+  // Do not put a previous visitor's plan on screen automatically.
   useEffect(() => {
-    if (restored.current) return;
-    restored.current = true;
+    try { setHasSaved(Boolean(window.localStorage.getItem(LAST_KEY))); } catch {}
+  }, []);
+
+  const restore = () => {
     try {
-      const raw = window.localStorage.getItem(LAST_KEY);
-      if (!raw) return;
-      const saved = JSON.parse(raw) as { description: string; result: AnalyzeResult; asked: Question[]; answers: Answers };
-      if (!saved?.result?.status || typeof saved.description !== 'string') return;
-      setDescription(saved.description);
+      const saved = JSON.parse(window.localStorage.getItem(LAST_KEY) || 'null');
+      if (!['matched', 'alternative_route'].includes(saved?.result?.status) ||
+          !Array.isArray(saved.result.activities) || typeof saved.description !== 'string') {
+        throw new Error('Invalid plan');
+      }
+      reset(saved.description);
       setAsked(Array.isArray(saved.asked) ? saved.asked : []);
       setAnswers(saved.answers && typeof saved.answers === 'object' ? saved.answers : {});
       setResult(saved.result);
-    } catch {}
-  }, []);
+      setSavedResult(saved.result);
+      setRestoreProgress(true);
+      scrollToId('result');
+    } catch {
+      setError('تعذّر فتح الخطة المحفوظة.');
+    }
+  };
 
-  useEffect(() => {
+  const savePlan = () => {
     if (!result || (result.status !== 'matched' && result.status !== 'alternative_route')) return;
     try {
       window.localStorage.setItem(LAST_KEY, JSON.stringify({ description, result, asked, answers }));
-    } catch {}
-  }, [result]); // eslint-disable-line react-hooks/exhaustive-deps
+      setSavedResult(result);
+      setHasSaved(true);
+      setClearMessage('');
+    } catch {
+      setClearMessage('تعذّر حفظ الخطة في المتصفح.');
+    }
+  };
 
   const run = async (
     nextAnswers: Answers,
@@ -109,6 +124,7 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
         const key = (codes: string[]) => [...codes].sort().join(',');
         setSameAgain(key(data.activities.map((a) => a.activity_code)) === key(rejected.codes));
       }
+      setRestoreProgress(false);
       setResult(data);
       setCorrectionOpen(false);
       setCorrection('');
@@ -131,17 +147,17 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
     setCorrectionOpen(false);
     setCorrection('');
     setSameAgain(false);
-    try {
-      window.localStorage.removeItem(LAST_KEY);
-    } catch {}
+    setSavedResult(null);
+    setRestoreProgress(false);
+    setPlanVersion(version => version + 1);
   };
 
   const clearSavedPlan = () => {
     reset('');
-    setPlanVersion(version => version + 1);
     try {
       window.localStorage.removeItem(LAST_KEY);
       window.localStorage.removeItem(STORAGE_KEY);
+      setHasSaved(false);
       setClearMessage('مُسحت بيانات يُسر المحفوظة في هذا المتصفح.');
     } catch {
       setClearMessage('تعذّر الوصول إلى التخزين. امسح بيانات الموقع من إعدادات المتصفح.');
@@ -221,6 +237,7 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'تعذر اعتماد الاختيار.');
+      setRestoreProgress(false);
       setResult(data);
       setPicked([]);
       scrollToId('result');
@@ -316,6 +333,8 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
           </div>
           <textarea
             id="project-description"
+            autoComplete="off"
+            disabled={loading}
             value={description}
             onChange={(e) => {
               if (result || error) reset(e.target.value);
@@ -334,10 +353,13 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
             <span aria-hidden="true">◉</span>
             <span>
               جرّب وصفاً افتراضياً دون بيانات شخصية أو سرية. باختيار التحليل الذكي توافق على إرسال الوصف والإجابات والتصحيحات إلى DeepSeek، وقد تُعالج خارج المملكة.
-              تُحفظ آخر خطة مع وصفها وإجاباتها في متصفحك. نُحصي زيارات الصفحات وأنواع العمليات ونتائجها.{' '}
+              حفظ الخطة في متصفحك اختياري. نُحصي زيارات الصفحات وأنواع العمليات ونتائجها.{' '}
               <a className="policy-link" href="/privacy" target="_blank" rel="noreferrer">الخصوصية وشروط الاستخدام</a>
             </span>
           </div>
+          {hasSaved && !description && !result && !loading && (
+            <button type="button" className="policy-link" onClick={restore}>فتح الخطة المحفوظة على هذا الجهاز</button>
+          )}
           <div className="form-footer">
             <button type="button" className="catalog-search" disabled={description.trim().length < 8 || overLimit || loading}
               onClick={() => start(true)}>بحث في الكتالوج دون ذكاء اصطناعي</button>
@@ -353,7 +375,7 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
         <div className="example-row" aria-label="أمثلة جاهزة">
           <span>جرّب مثالاً:</span>
           {EXAMPLES.map((ex) => (
-            <button key={ex.label} type="button" onClick={() => reset(ex.text)}>{ex.label}</button>
+            <button key={ex.label} disabled={loading} type="button" onClick={() => reset(ex.text)}>{ex.label}</button>
           ))}
         </div>
       </section>
@@ -391,7 +413,7 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
                         ? 'ليس نشاطاً بلدياً لمحل'
                         : 'لم نخمّن'}
               </span>
-              <button type="button" className="ghost-button" onClick={() => { reset(''); scrollToId('main'); }}>
+              <button type="button" className="ghost-button" disabled={loading} onClick={() => { reset(''); scrollToId('main'); }}>
                 ابدأ من جديد
               </button>
             </div>
@@ -677,7 +699,8 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
         </section>
       )}
 
-      <PlanZone key={planVersion} result={result} />
+      <PlanZone key={planVersion} result={result} persist={!!result && savedResult === result}
+        restoreProgress={restoreProgress} onSave={savePlan} hasSaved={hasSaved} />
 
       <footer>
         <div>

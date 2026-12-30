@@ -15,7 +15,7 @@ test('only aggregate labels and a rotating network identifier reach usage storag
   const description = 'تجربة مشروع محل حلاقة';
   const ip = '192.0.2.25';
   const submit = () => POST(new Request('https://example.invalid/api/analyze', {
-    method: 'POST', headers: { 'x-forwarded-for': ip },
+    method: 'POST', headers: { 'x-forwarded-for': ip, 'content-type': 'application/json' },
     body: JSON.stringify({ description, catalog_only: true, event: 'fake', answers: { a: 'private' } }),
   }));
   await submit();
@@ -41,7 +41,7 @@ test('a usage storage failure still returns catalog matches', async t => {
   t.mock.method(console, 'info', () => {});
   t.mock.method(console, 'warn', () => {});
   const response = await POST(new Request('https://example.invalid/api/analyze', {
-    method: 'POST', body: JSON.stringify({ description: 'أريد فتح محل حلاقة للرجال', catalog_only: true }),
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ description: 'أريد فتح محل حلاقة للرجال', catalog_only: true }),
   }));
   assert.equal(response.status, 200);
   assert.ok((await response.json()).candidates.length > 0);
