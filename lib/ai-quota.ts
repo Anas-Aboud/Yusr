@@ -1,5 +1,5 @@
 import 'server-only';
-import { createHmac } from 'node:crypto';
+import { networkId, redisCommand, redisConfig, today } from './redis';
 
 export type QuotaStatus = 'allowed' | 'exhausted' | 'unavailable';
 
@@ -9,7 +9,6 @@ function dailyLimit(value: string | undefined, fallback: number): number {
   return /^\d+$/.test(value) && Number.isSafeInteger(limit) ? limit : 0;
 }
 
-const riyadhDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Riyadh' });
 let localDay = '';
 let total = 0;
 const byIp = new Map<string, number>();
@@ -34,32 +33,22 @@ export async function reserveAiCall(ip: string): Promise<QuotaStatus> {
   const maxTotal = dailyLimit(process.env.YUSR_AI_DAILY_LIMIT, 50);
   const maxPerIp = dailyLimit(process.env.YUSR_AI_DAILY_LIMIT_PER_IP, 10);
   if (!maxTotal || !maxPerIp) return 'exhausted';
-  const day = riyadhDate.format(Date.now());
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-
-  if (url || token || process.env.YUSR_REQUIRE_SHARED_QUOTA === '1') {
-    if (!url?.startsWith('https://') || !token) return 'unavailable';
-    const visitor = createHmac('sha256', token).update(day + ':' + ip).digest('hex');
-    try {
-      const response = await fetch(url, {
-        method: 'POST',
-        cache: 'no-store',
-        redirect: 'error',
-        signal: AbortSignal.timeout(2000),
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(['EVAL', reserveScript, 1, 'yusr:ai:' + day, visitor, maxTotal, maxPerIp]),
-      });
-      if (!response.ok) return 'unavailable';
-      const data = await response.json();
-      if (data?.error) return 'unavailable';
-      if (data?.result === 1) return 'allowed';
-      if (data?.result === 0) return 'exhausted';
-      return 'unavailable';
-    } catch {
+  const day = today();
+  try {
+    const redis = redisConfig();
+    if (redis) {
+      const visitor = networkId(redis.token, day, ip);
+      const result = await redisCommand(redis, [
+        'EVAL', reserveScript, 1, 'yusr:ai:' + day, visitor, maxTotal, maxPerIp,
+      ]);
+      if (result === 1) return 'allowed';
+      if (result === 0) return 'exhausted';
       return 'unavailable';
     }
+  } catch {
+    return 'unavailable';
   }
+  if (process.env.YUSR_REQUIRE_SHARED_QUOTA === '1') return 'unavailable';
 
   // Without a shared store the quota lasts only for this process.
   if (day !== localDay) {

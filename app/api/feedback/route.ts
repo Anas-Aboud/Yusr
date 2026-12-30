@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { clientIp, rateLimited, record } from '@/lib/server-utils';
+import { countUsage } from '@/lib/usage';
 
 export const runtime = 'nodejs';
 
@@ -17,11 +18,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'تقييم غير صالح.' }, { status: 400 });
   }
 
-  const id = body.interaction_id;
-  await record('feedback', {
-    interaction_id: typeof id === 'string' && /^i_[a-f0-9]{12}$/.test(id) ? id : null,
-    verdict: body.verdict,
-  });
+  await Promise.all([
+    record('feedback', { verdict: body.verdict }),
+    countUsage({ event: body.verdict === 'correct' ? 'feedback_correct' : 'feedback_incorrect' }),
+  ]);
 
   return NextResponse.json({ ok: true });
 }

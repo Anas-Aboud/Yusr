@@ -10,7 +10,8 @@ globalThis.fetch = async () => { throw new Error('Network disabled in tests'); }
 
 test.beforeEach(() => {
   for (const key of ['YUSR_AI_DAILY_LIMIT', 'YUSR_AI_DAILY_LIMIT_PER_IP', 'YUSR_REQUIRE_SHARED_QUOTA',
-    'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']) delete process.env[key];
+    'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_URL', 'KV_REST_API_TOKEN',
+    'VERCEL']) delete process.env[key];
 });
 
 test('concurrent callers respect both daily caps until Riyadh midnight', async t => {
@@ -47,6 +48,26 @@ test('zero and invalid settings suppress paid calls', async () => {
     process.env.YUSR_AI_DAILY_LIMIT_PER_IP = value;
     assert.equal(await reserveAiCall(ip), 'exhausted');
   }
+});
+
+test('explicit catalog search bypasses DeepSeek and quota storage', async t => {
+  process.env.VERCEL = '1';
+  const network = t.mock.method(globalThis, 'fetch');
+  const result = await analyze({ ...request, catalog_only: true }, ip);
+  assert.ok(result.candidates.some(candidate => candidate.activity_code === '960220'));
+  assert.equal(result.source, 'local_fallback');
+  assert.match(result.verification_message, /دون إرسال/);
+  assert.equal(network.mock.callCount(), 0);
+});
+
+test('Vercel Marketplace credentials work and a partial setup blocks paid calls', async t => {
+  process.env.VERCEL = '1';
+  process.env.KV_REST_API_URL = 'https://redis.example.invalid';
+  assert.equal(await reserveAiCall(ip), 'unavailable');
+  process.env.KV_REST_API_TOKEN = 'offline-test';
+  const network = t.mock.method(globalThis, 'fetch', async () => Response.json({ result: 1 }));
+  assert.equal(await reserveAiCall(ip), 'allowed');
+  assert.equal(network.mock.calls[0].arguments[0], process.env.KV_REST_API_URL);
 });
 
 test('shared quota requires a positive reservation before DeepSeek', async t => {

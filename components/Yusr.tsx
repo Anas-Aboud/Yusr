@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { AnalyzeResult, Answers, Question } from '@/lib/types';
-import PlanZone from './PlanZone';
+import PlanZone, { STORAGE_KEY } from './PlanZone';
 import SourceLink from './SourceLink';
 
 const MAX_DESCRIPTION = 1200;
@@ -48,6 +48,8 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
   const [correctionOpen, setCorrectionOpen] = useState(false);
   const [correction, setCorrection] = useState('');
   const [sameAgain, setSameAgain] = useState(false);
+  const [clearMessage, setClearMessage] = useState('');
+  const [planVersion, setPlanVersion] = useState(0);
   const restored = useRef(false);
 
   // Remember the last finished result on this device, so the plan is there when the user comes back.
@@ -79,8 +81,10 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
     retryReason?: string,
     questionTotal?: number,
     rejected?: { codes: string[]; note?: string },
+    catalogOnly = false,
   ) => {
     setLoading(true);
+    setClearMessage('');
     setError('');
     setFeedback('idle');
     setPicked([]);
@@ -91,6 +95,7 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           description,
+          catalog_only: catalogOnly,
           answers: nextAnswers,
           asked_questions: nextAsked,
           question_total: questionTotal,
@@ -131,13 +136,24 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
     } catch {}
   };
 
-  const onSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const clearSavedPlan = () => {
+    reset('');
+    setPlanVersion(version => version + 1);
+    try {
+      window.localStorage.removeItem(LAST_KEY);
+      window.localStorage.removeItem(STORAGE_KEY);
+      setClearMessage('مُسحت بيانات يُسر المحفوظة في هذا المتصفح.');
+    } catch {
+      setClearMessage('تعذّر الوصول إلى التخزين. امسح بيانات الموقع من إعدادات المتصفح.');
+    }
+  };
+
+  const start = (catalogOnly: boolean) => {
     if (description.trim().length < 8 || description.length > MAX_DESCRIPTION || loading) return;
     setAnswers({});
     setAsked([]);
     setResult(null);
-    run({}, []);
+    void run({}, [], undefined, undefined, undefined, catalogOnly);
   };
 
   const currentQuestion = result?.status === 'needs_clarification' ? result.questions[0] : undefined;
@@ -222,7 +238,7 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
       const res = await fetch('/api/feedback', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ interaction_id: result.interaction_id, verdict }),
+        body: JSON.stringify({ verdict }),
       });
       if (!res.ok) throw new Error();
       setFeedback(verdict);
@@ -252,7 +268,7 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
 
   const sourceLabel =
     result?.source === 'confirmation' ? 'تأكيد الاختيارات' :
-    result?.source === 'ai' ? 'تحليل بواسطة DeepSeek' : 'بحث محلي احتياطي';
+    result?.source === 'ai' ? 'تحليل بواسطة DeepSeek' : 'بحث في الكتالوج';
   const questionNumber = result?.question_number ?? 0;
   const questionTotal = Math.max(questionNumber, result?.question_total ?? questionNumber);
   const overLimit = description.length > MAX_DESCRIPTION;
@@ -291,7 +307,7 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
       </section>
 
       <section className="workspace" aria-label="تحليل وصف المشروع">
-        <form className="analysis-card" onSubmit={onSubmit}>
+        <form className="analysis-card" onSubmit={(e) => { e.preventDefault(); start(false); }}>
           <div className="field-heading">
             <label htmlFor="project-description">اشرح مشروعك بطريقتك</label>
             <span className={overLimit ? 'over' : undefined}>
@@ -306,7 +322,10 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
               else setDescription(e.target.value);
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) onSubmit(e);
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                start(false);
+              }
             }}
             placeholder="مثال: أبغى ورشة متنقلة تغيّر الزيت والكفر وتصلح أعطال المحرك عند العميل"
             rows={5}
@@ -314,14 +333,16 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
           <div className="privacy-note">
             <span aria-hidden="true">◉</span>
             <span>
-              لا تكتب بيانات شخصية أو سرية. عند تفعيل التحليل تُرسل تفاصيل مشروعك وإجاباتك إلى DeepSeek.
-              تُحفظ آخر خطة مع الوصف والإجابات في هذا المتصفح. إخفاء البيانات الحساسة تلقائياً لا يشمل كل الحالات.
+              جرّب وصفاً افتراضياً دون بيانات شخصية أو سرية. باختيار التحليل الذكي توافق على إرسال الوصف والإجابات والتصحيحات إلى DeepSeek، وقد تُعالج خارج المملكة.
+              تُحفظ آخر خطة مع وصفها وإجاباتها في متصفحك. نسجّل نوع العملية ونتيجتها لإحصاءات الاستخدام.{' '}
+              <a className="policy-link" href="/privacy" target="_blank" rel="noreferrer">الخصوصية وشروط الاستخدام</a>
             </span>
           </div>
           <div className="form-footer">
-            <p><span aria-hidden="true">◎</span> قد نسألك من سؤال إلى {MAX_QUESTIONS} أسئلة واضحة عند الحاجة.</p>
+            <button type="button" className="catalog-search" disabled={description.trim().length < 8 || overLimit || loading}
+              onClick={() => start(true)}>بحث في الكتالوج دون ذكاء اصطناعي</button>
             <button type="submit" disabled={description.trim().length < 8 || overLimit || loading}>
-              {loading && !result ? 'جارٍ فهم المشروع…' : 'حلّل مشروعي'}
+              {loading && !result ? 'جارٍ البحث…' : 'حلّل مشروعي بالذكاء الاصطناعي'}
               <span aria-hidden="true">←</span>
             </button>
           </div>
@@ -656,12 +677,17 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
         </section>
       )}
 
-      <PlanZone result={result} />
+      <PlanZone key={planVersion} result={result} />
 
       <footer>
         <div>
           <strong>يُسر</strong>
           <p>مساعد ذكي أولي لا يغني عن قرار الجهة الحكومية المختصة.</p>
+          <div className="privacy-controls">
+            <a className="policy-link" href="/privacy" target="_blank" rel="noreferrer">الخصوصية وشروط الاستخدام</a>
+            <button type="button" className="policy-link" disabled={loading} onClick={clearSavedPlan}>مسح بياناتي من هذا المتصفح</button>
+          </div>
+          <p role="status">{clearMessage}</p>
         </div>
         <div className="footer-meta">
           <span>{catalogCount.toLocaleString('en-US')} نشاطاً رسمياً · {recordCount} سجل تحقق تفصيلي</span>

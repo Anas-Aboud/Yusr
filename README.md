@@ -23,7 +23,7 @@ This describes a café in Jeddah that resells packaged coffee from a local suppl
 
 ## How it works
 
-The app uses Next.js App Router, React, TypeScript and CSS. It reads bundled data snapshots without a database.
+The app uses Next.js App Router, React, TypeScript and CSS. It reads bundled data snapshots. An optional Redis connection shares usage counters and AI quotas across servers.
 
 | Component | Responsibility |
 | --- | --- |
@@ -31,7 +31,7 @@ The app uses Next.js App Router, React, TypeScript and CSS. It reads bundled dat
 | [Analysis API](app/api/analyze/route.ts) → [analysis](lib/analyze.ts) | Validates descriptions, prepares the catalog and reference cases for [DeepSeek](lib/deepseek.ts), then checks returned codes. Without a key or on provider failure, [local search](lib/catalog.ts) offers candidates for manual review. |
 | [Licensing plan](lib/plan.ts) and [fee rules](lib/fees.ts) | Build checklists and calculate estimates in TypeScript. The language model does not calculate fees. |
 | [Market API](app/api/market/route.ts) and [market calculations](lib/market.ts) | Aggregate monthly counts into totals, rank, share and growth. Unknown regions fall back to national data. |
-| [Feedback API](app/api/feedback/route.ts) | Records a verdict and interaction ID for comparison with analysis metadata. |
+| [Feedback API](app/api/feedback/route.ts) | Counts positive and negative verdicts. |
 
 ## Data and limits
 
@@ -60,9 +60,17 @@ To enable AI analysis, copy [.env.example](.env.example) to `.env.local`, set yo
 
 ## Privacy and operating limits
 
-Configured AI requests send the description, answers, relevant history and corrections to DeepSeek. Pattern matching masks some identifiers and cannot remove all sensitive information. The browser stores the last completed description, answers, result and checklist progress. Clear site data on a shared device.
+Read the [Arabic privacy notice and terms](https://yusr-sa.vercel.app/privacy). The catalog search button sends the description to Yusr's server and skips DeepSeek. AI requests can send the description, answers, relevant history and corrections to DeepSeek. Pattern matching masks some identifiers and cannot remove all sensitive information. The browser stores the last completed description, answers, result and checklist progress. Use the clear button in the footer to remove both saved records on a shared device.
 
-The server logs interaction metadata and feedback to `.data/` locally or function logs on Vercel. The analysis route accepts up to 30 requests per IP per 10 minutes per server instance.
+The server logs action names, result categories, sources and feedback verdicts to `.data/` locally or function logs on Vercel. The analysis route accepts up to 30 requests per IP per 10 minutes per server instance.
+
+### Reading private usage totals
+
+With Redis connected, open the database's authenticated Data Browser and select the hash `yusr:usage:{YYYY-MM-DD}` for the Riyadh date, including braces. Daily totals expire 30 days after the last update. Only the database administrator needs access. No public API exposes them.
+
+- `active_networks` counts distinct daily IP identifiers submitting valid searches or analyses. Multiple people may share an address, and one person can change networks. Identifiers expire at midnight. Summing days counts repeat visitors again.
+- `start`, `search`, `follow_up`, `retry` and `confirm` count actions. Each request also increments one `result_*` and one `source_*` counter. These are different views of the same requests.
+- `feedback_correct` and `feedback_incorrect` count submitted ratings. `market_request` includes automatic loads. These counts exclude passive page views and may include automated traffic. A missing day can mean missing data.
 
 ### AI usage limits
 
@@ -70,7 +78,7 @@ Yusr allows **10 DeepSeek attempts per IP and 50 total per day** by default. The
 
 Set `YUSR_AI_DAILY_LIMIT_PER_IP` and `YUSR_AI_DAILY_LIMIT` to whole numbers. Set either to `0` to disable AI calls. These limits count requests. Actual cost depends on token usage and provider prices.
 
-**By default each server instance keeps its own counters.** Restarts clear them and Vercel can run several instances. For a deployment-wide quota, configure the same `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` on every instance, set `YUSR_REQUIRE_SHARED_QUOTA=1` and redeploy. Use a writable Redis database that supports `EVAL` and retains keys until expiry. The [quota check](lib/ai-quota.ts) stores a daily total and counts by pseudonymous IP identifier for up to 48 hours. If Redis fails or required credentials are missing, Yusr uses local search. Set a spending limit with the provider if available.
+**By default each server instance keeps its own counters.** Restarts clear them and Vercel can run several instances. For a deployment-wide quota, configure the same `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` on every instance, set `YUSR_REQUIRE_SHARED_QUOTA=1` and redeploy. Vercel Marketplace's `KV_REST_API_URL` and `KV_REST_API_TOKEN` also work. Use a writable Redis database that supports `EVAL` and retains keys until expiry. The [quota check](lib/ai-quota.ts) stores a daily total and counts by pseudonymous IP identifier for up to 48 hours. If Redis fails or required credentials are missing, Yusr uses local search. Set a spending limit with the provider if available.
 
 ## Refresh the snapshots
 

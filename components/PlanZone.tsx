@@ -15,7 +15,7 @@ import type { AnalyzeResult } from '@/lib/types';
 import MarketPulse from './MarketPulse';
 import SourceLink from './SourceLink';
 
-const STORAGE_KEY = 'yusr_plan_v1';
+export const STORAGE_KEY = 'yusr_plan_v1';
 const latinDigits = (value: string) => value.replace(/[٠-٩۰-۹]/g, (d) => String(d.charCodeAt(0) & 15));
 
 interface Saved {

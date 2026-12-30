@@ -76,6 +76,7 @@ export interface AnalyzeResult {
 
 export interface AnalyzeRequest {
   description: string;
+  catalog_only?: boolean;
   answers: Answers;
   asked_questions: Question[];
   question_total?: number;

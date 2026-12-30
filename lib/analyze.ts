@@ -168,11 +168,12 @@ function fallbackResult(
   description: string,
   answers: Answers,
   asked: Question[],
-  reason: 'no_key' | 'ai_error' | Exclude<QuotaStatus, 'allowed'>,
+  reason: 'catalog' | 'no_key' | 'ai_error' | Exclude<QuotaStatus, 'allowed'>,
   interactionId: string,
 ): AnalyzeResult {
   const answerText = asked.map((q) => answerLabel(q, answers[q.id])).join(' ');
   const messages = {
+    catalog: 'بحثنا في الكتالوج دون إرسال وصفك إلى خدمة الذكاء الاصطناعي. راجع النتائج في منصة بلدي قبل اختيار النشاط.',
     no_key: 'الاختيار التلقائي يعمل بعد إضافة مفتاح DeepSeek على الخادم. هذه أقرب نتائج البحث في الكتالوج للاسترشاد فقط.',
     ai_error: 'تعذر الوصول إلى خدمة الذكاء الاصطناعي الآن. هذه نتائج البحث في الكتالوج للاسترشاد فقط. حاول مرة أخرى بعد قليل.',
     exhausted: 'تم بلوغ الحد اليومي للتحليل الذكي. يمكنك البحث في الكتالوج الآن أو إعادة المحاولة بعد منتصف الليل بتوقيت الرياض.',
@@ -292,13 +293,14 @@ function confirmChoices(req: AnalyzeRequest, interactionId: string): AnalyzeResu
 
 export async function analyze(req: AnalyzeRequest, ip = 'local'): Promise<AnalyzeResult> {
   const interactionId = newId('i_');
+  const description = scrubPII(req.description.trim().slice(0, MAX_DESCRIPTION));
+  if (req.catalog_only === true) return fallbackResult(description, {}, [], 'catalog', interactionId);
 
   if (req.confirm) {
     const confirmed = confirmChoices(req, interactionId);
     if (confirmed) return confirmed;
   }
 
-  const description = scrubPII(req.description.trim().slice(0, MAX_DESCRIPTION));
   const asked = sanitizeQuestions(req.asked_questions);
   const answers: Answers = req.answers && typeof req.answers === 'object' ? req.answers : {};
   const retryReason = scrubPII(str(req.retry_reason, 300));

@@ -48,7 +48,7 @@ export const CATALOG_LINES = CATALOG.activities
   })
   .join('\n');
 
-// ── Local search (used only when the AI is unavailable) ─────────────────────
+// Catalog search is available directly and as a fallback.
 
 export function normalizeArabic(text: string): string {
   return text

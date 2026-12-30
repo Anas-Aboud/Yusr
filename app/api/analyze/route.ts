@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { MAX_DESCRIPTION, analyze } from '@/lib/analyze';
 import { clientIp, rateLimited, record } from '@/lib/server-utils';
 import type { AnalyzeRequest } from '@/lib/types';
+import { countUsage } from '@/lib/usage';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -29,13 +30,12 @@ export async function POST(req: Request) {
 
   const result = await analyze({ ...body, description }, ip);
 
-  await record('interactions', {
-    interaction_id: result.interaction_id,
-    status: result.status,
-    source: result.source,
-    questions_asked: Array.isArray(body.asked_questions) ? body.asked_questions.length : 0,
-    activities: result.activities.map((a) => a.activity_code),
-  });
+  const event = body.catalog_only === true ? 'search'
+    : result.source === 'confirmation' ? 'confirm'
+    : body.rejected ? 'retry'
+    : Array.isArray(body.asked_questions) && body.asked_questions.length ? 'follow_up' : 'start';
+  const summary = { event, status: result.status, source: result.source } as const;
+  await Promise.all([record('interactions', summary), countUsage({ ...summary, ip })]);
 
   return NextResponse.json(result);
 }
