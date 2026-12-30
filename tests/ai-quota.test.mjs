@@ -60,6 +60,16 @@ test('explicit catalog search bypasses DeepSeek and quota storage', async t => {
   assert.equal(network.mock.callCount(), 0);
 });
 
+test('Vercel without Redis serves catalog matches without contacting DeepSeek', async t => {
+  process.env.VERCEL = '1';
+  const network = t.mock.method(globalThis, 'fetch');
+  assert.equal(await reserveAiCall(ip), 'unavailable');
+  const result = await analyze(request, ip);
+  assert.equal(result.source, 'local_fallback');
+  assert.ok(result.candidates.length > 0);
+  assert.equal(network.mock.callCount(), 0);
+});
+
 test('Vercel Marketplace credentials work and a partial setup blocks paid calls', async t => {
   process.env.VERCEL = '1';
   process.env.KV_REST_API_URL = 'https://redis.example.invalid';

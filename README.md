@@ -66,6 +66,8 @@ The server logs action names, result categories, sources and feedback verdicts t
 
 ### Reading private usage totals
 
+Vercel Web Analytics estimates visits to the home and privacy pages in production. The tracker removes query strings and fragments from page URLs. It does not send form entries. Browser settings and blockers can affect the estimates.
+
 With Redis connected, open the database's authenticated Data Browser and select the hash `yusr:usage:{YYYY-MM-DD}` for the Riyadh date, including braces. Daily totals expire 30 days after the last update. Only the database administrator needs access. No public API exposes them.
 
 - `active_networks` counts distinct daily IP identifiers submitting valid searches or analyses. Multiple people may share an address, and one person can change networks. Identifiers expire at midnight. Summing days counts repeat visitors again.
@@ -78,7 +80,9 @@ Yusr allows **10 DeepSeek attempts per IP and 50 total per day** by default. The
 
 Set `YUSR_AI_DAILY_LIMIT_PER_IP` and `YUSR_AI_DAILY_LIMIT` to whole numbers. Set either to `0` to disable AI calls. These limits count requests. Actual cost depends on token usage and provider prices.
 
-**By default each server instance keeps its own counters.** Restarts clear them and Vercel can run several instances. For a deployment-wide quota, configure the same `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` on every instance, set `YUSR_REQUIRE_SHARED_QUOTA=1` and redeploy. Vercel Marketplace's `KV_REST_API_URL` and `KV_REST_API_TOKEN` also work. Use a writable Redis database that supports `EVAL` and retains keys until expiry. The [quota check](lib/ai-quota.ts) stores a daily total and counts by pseudonymous IP identifier for up to 48 hours. If Redis fails or required credentials are missing, Yusr uses local search. Set a spending limit with the provider if available.
+**AI calls on Vercel require a shared Redis counter.** Connect a writable database that supports `EVAL` and retains keys until expiry. Redeploy with either the Marketplace pair `KV_REST_API_URL` and `KV_REST_API_TOKEN` or `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. The [quota check](lib/ai-quota.ts) stores a daily total and counts by pseudonymous IP identifier for up to 48 hours. If Redis fails or required credentials are missing, Yusr uses catalog search.
+
+On other hosts set `YUSR_REQUIRE_SHARED_QUOTA=1` to require Redis. Otherwise, without Redis, each process keeps separate counters that reset on restart. Set a spending limit with the provider if available.
 
 ## Refresh the snapshots
 

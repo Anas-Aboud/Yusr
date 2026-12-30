@@ -334,7 +334,7 @@ export default function Yusr({ catalogCount, recordCount }: { catalogCount: numb
             <span aria-hidden="true">◉</span>
             <span>
               جرّب وصفاً افتراضياً دون بيانات شخصية أو سرية. باختيار التحليل الذكي توافق على إرسال الوصف والإجابات والتصحيحات إلى DeepSeek، وقد تُعالج خارج المملكة.
-              تُحفظ آخر خطة مع وصفها وإجاباتها في متصفحك. نسجّل نوع العملية ونتيجتها لإحصاءات الاستخدام.{' '}
+              تُحفظ آخر خطة مع وصفها وإجاباتها في متصفحك. نُحصي زيارات الصفحات وأنواع العمليات ونتائجها.{' '}
               <a className="policy-link" href="/privacy" target="_blank" rel="noreferrer">الخصوصية وشروط الاستخدام</a>
             </span>
           </div>

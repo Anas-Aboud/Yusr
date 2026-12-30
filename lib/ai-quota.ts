@@ -48,7 +48,7 @@ export async function reserveAiCall(ip: string): Promise<QuotaStatus> {
   } catch {
     return 'unavailable';
   }
-  if (process.env.YUSR_REQUIRE_SHARED_QUOTA === '1') return 'unavailable';
+  if (process.env.VERCEL === '1' || process.env.YUSR_REQUIRE_SHARED_QUOTA === '1') return 'unavailable';
 
   // Without a shared store the quota lasts only for this process.
   if (day !== localDay) {

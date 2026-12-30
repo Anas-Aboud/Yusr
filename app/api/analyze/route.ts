@@ -35,7 +35,8 @@ export async function POST(req: Request) {
     : body.rejected ? 'retry'
     : Array.isArray(body.asked_questions) && body.asked_questions.length ? 'follow_up' : 'start';
   const summary = { event, status: result.status, source: result.source } as const;
-  await Promise.all([record('interactions', summary), countUsage({ ...summary, ip })]);
+  const dailyEventCount = await countUsage({ ...summary, ip });
+  await record('interactions', { ...summary, dailyEventCount: dailyEventCount ?? null });
 
   return NextResponse.json(result);
 }

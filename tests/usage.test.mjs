@@ -23,6 +23,7 @@ test('only aggregate labels and a rotating network identifier reach usage storag
   clock.mock.mockImplementation(() => Date.parse('2026-12-26T21:00:00Z'));
   await submit();
   const commands = network.mock.calls.map(call => JSON.parse(call.arguments[1].body));
+  assert.match(log.mock.calls[0].arguments[0], /"dailyEventCount":1/);
   assert.equal(commands.length, 3);
   assert.equal(commands[0][3], 'yusr:usage:{2026-12-26}');
   assert.equal(commands[2][3], 'yusr:usage:{2026-12-27}');

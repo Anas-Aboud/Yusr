@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Tajawal } from 'next/font/google';
+import VisitorAnalytics from '@/components/VisitorAnalytics';
 import './globals.css';
 
 const tajawal = Tajawal({
@@ -23,7 +24,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ar" dir="rtl" className={tajawal.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        {process.env.VERCEL_ENV === 'production' && <VisitorAnalytics />}
+      </body>
     </html>
   );
 }

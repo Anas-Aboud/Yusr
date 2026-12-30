@@ -12,7 +12,7 @@ const countScript = `
     redis.call('HINCRBY', KEYS[1], ARGV[i], 1)
   end
   redis.call('EXPIRE', KEYS[1], 2592000)
-  return 1
+  return tonumber(redis.call('HGET', KEYS[1], ARGV[3]))
 `;
 
 type Usage =
@@ -30,10 +30,12 @@ export async function countUsage(usage: Usage) {
     const counters = 'ip' in usage
       ? [usage.event, 'result_' + usage.status, 'source_' + usage.source]
       : [usage.event];
-    await redisCommand(redis, [
+    const count = await redisCommand(redis, [
       'EVAL', countScript, 2, 'yusr:usage:{' + day + '}', 'yusr:networks:{' + day + '}',
       visitor, midnight, ...counters,
     ]);
+    if (typeof count === 'number' && Number.isSafeInteger(count) && count > 0) return count;
+    throw new Error('Invalid usage counter');
   } catch {
     // Missing metrics must never prevent someone from receiving a result.
     console.warn('[usage] Daily counters unavailable');
