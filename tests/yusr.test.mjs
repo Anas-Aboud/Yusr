@@ -9,6 +9,8 @@ import { buildPlan } from '../lib/plan.ts';
 
 const request = { description: 'أريد فتح محل حلاقة للرجال', answers: {}, asked_questions: [] };
 delete process.env.DEEPSEEK_API_KEY;
+for (const key of ['YUSR_AI_DAILY_LIMIT', 'YUSR_AI_DAILY_LIMIT_PER_IP', 'YUSR_REQUIRE_SHARED_QUOTA',
+  'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']) delete process.env[key];
 globalThis.fetch = async () => { throw new Error('Network disabled in tests'); };
 
 test('snapshot metadata matches the bundled data', () => {

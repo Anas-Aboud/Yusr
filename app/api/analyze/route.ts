@@ -7,7 +7,8 @@ export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
-  if (rateLimited(`analyze:${clientIp(req)}`, 30, 10 * 60_000)) {
+  const ip = clientIp(req);
+  if (rateLimited(`analyze:${ip}`, 30, 10 * 60_000)) {
     return NextResponse.json({ error: 'طلبات كثيرة خلال وقت قصير. انتظر قليلاً ثم حاول مجدداً.' }, { status: 429 });
   }
 
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: `الوصف أطول من ${MAX_DESCRIPTION} حرف. اختصره قليلاً.` }, { status: 400 });
   }
 
-  const result = await analyze({ ...body, description });
+  const result = await analyze({ ...body, description }, ip);
 
   await record('interactions', {
     interaction_id: result.interaction_id,

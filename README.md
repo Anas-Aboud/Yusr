@@ -62,7 +62,15 @@ To enable AI analysis, copy [.env.example](.env.example) to `.env.local`, set yo
 
 Configured AI requests send the description, answers, relevant history and corrections to DeepSeek. Pattern matching masks some identifiers and cannot remove all sensitive information. The browser stores the last completed description, answers, result and checklist progress. Clear site data on a shared device.
 
-The server logs interaction metadata and feedback to `.data/` locally or function logs on Vercel. The in-memory request limiter is per server instance. A public deployment needs shared quotas and provider spending limits to reliably control costs.
+The server logs interaction metadata and feedback to `.data/` locally or function logs on Vercel. The analysis route accepts up to 30 requests per IP per 10 minutes per server instance.
+
+### AI usage limits
+
+Yusr allows **10 DeepSeek attempts per IP and 50 total per day** by default. The counters reset at midnight in Riyadh. Each follow-up and retry that calls DeepSeek counts, including failed attempts. Manual confirmations, catalog search, fees and market data use no AI quota. Visitors can still search the catalog after reaching a limit.
+
+Set `YUSR_AI_DAILY_LIMIT_PER_IP` and `YUSR_AI_DAILY_LIMIT` to whole numbers. Set either to `0` to disable AI calls. These limits count requests. Actual cost depends on token usage and provider prices.
+
+**By default each server instance keeps its own counters.** Restarts clear them and Vercel can run several instances. For a deployment-wide quota, configure the same `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` on every instance, set `YUSR_REQUIRE_SHARED_QUOTA=1` and redeploy. Use a writable Redis database that supports `EVAL` and retains keys until expiry. The [quota check](lib/ai-quota.ts) stores a daily total and counts by pseudonymous IP identifier for up to 48 hours. If Redis fails or required credentials are missing, Yusr uses local search. Set a spending limit with the provider if available.
 
 ## Refresh the snapshots
 

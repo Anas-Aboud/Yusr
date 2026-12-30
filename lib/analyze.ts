@@ -2,6 +2,7 @@ import 'server-only';
 import { CATALOG, CATALOG_LINES, LICENSE_USAGE, activityName, licenseUsage, searchCatalog } from './catalog';
 import { BALADY_SEARCH, CASES, PRODUCTIVE_FAMILY_PATH, findCasePath } from './data/cases';
 import { DEEPSEEK_MODEL, deepseekConfigured, deepseekJSON } from './deepseek';
+import { reserveAiCall, type QuotaStatus } from './ai-quota';
 import { newId, scrubPII } from './server-utils';
 import type { Activity, AnalyzeRequest, AnalyzeResult, Answers, Choice, Permit, Question } from './types';
 
@@ -167,10 +168,16 @@ function fallbackResult(
   description: string,
   answers: Answers,
   asked: Question[],
-  reason: 'no_key' | 'ai_error',
+  reason: 'no_key' | 'ai_error' | Exclude<QuotaStatus, 'allowed'>,
   interactionId: string,
 ): AnalyzeResult {
   const answerText = asked.map((q) => answerLabel(q, answers[q.id])).join(' ');
+  const messages = {
+    no_key: 'الاختيار التلقائي يعمل بعد إضافة مفتاح DeepSeek على الخادم. هذه أقرب نتائج البحث في الكتالوج للاسترشاد فقط.',
+    ai_error: 'تعذر الوصول إلى خدمة الذكاء الاصطناعي الآن. هذه نتائج البحث في الكتالوج للاسترشاد فقط. حاول مرة أخرى بعد قليل.',
+    exhausted: 'تم بلوغ الحد اليومي للتحليل الذكي. يمكنك البحث في الكتالوج الآن أو إعادة المحاولة بعد منتصف الليل بتوقيت الرياض.',
+    unavailable: 'التحليل الذكي غير متاح مؤقتاً. يمكنك الآن مراجعة نتائج البحث في الكتالوج.',
+  };
   return {
     status: 'needs_verification',
     detected_components: [],
@@ -182,13 +189,10 @@ function fallbackResult(
     choices: [],
     permits: [],
     warnings: [],
-    verification_message:
-      reason === 'no_key'
-        ? 'الاختيار التلقائي يعمل بعد إضافة مفتاح DeepSeek على الخادم. لم نعتمد أي نشاط تقريبي؛ هذه أقرب نتائج بحث في الكتالوج للاسترشاد فقط.'
-        : 'تعذر الوصول إلى خدمة الذكاء الاصطناعي الآن. لم نعتمد أي نشاط تقريبي؛ هذه أقرب نتائج بحث في الكتالوج للاسترشاد فقط. حاول مرة أخرى بعد قليل.',
+    verification_message: messages[reason],
     verification_actions: ['راجع الأسماء المقترحة في البحث الرسمي لبلدي قبل اعتماد أي رمز.'],
     source: 'local_fallback',
-    ai_available: reason !== 'no_key',
+    ai_available: reason === 'ai_error',
     interaction_id: interactionId,
   };
 }
@@ -286,7 +290,7 @@ function confirmChoices(req: AnalyzeRequest, interactionId: string): AnalyzeResu
 
 // ── Main entry ───────────────────────────────────────────────────────────────
 
-export async function analyze(req: AnalyzeRequest): Promise<AnalyzeResult> {
+export async function analyze(req: AnalyzeRequest, ip = 'local'): Promise<AnalyzeResult> {
   const interactionId = newId('i_');
 
   if (req.confirm) {
@@ -307,6 +311,8 @@ export async function analyze(req: AnalyzeRequest): Promise<AnalyzeResult> {
       : undefined;
 
   if (!deepseekConfigured()) return fallbackResult(description, answers, asked, 'no_key', interactionId);
+  const quota = await reserveAiCall(ip);
+  if (quota !== 'allowed') return fallbackResult(description, answers, asked, quota, interactionId);
 
   let out: ModelOutput;
   try {
